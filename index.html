@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการรายวิชาสัมมนา | ภาควิชาคณิตศาสตร์</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ==================== 0. หน้าจอเข้าสู่ระบบ (LOGIN VIEW) ==================== -->
+  <div id="authScreen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-logo mx-auto">∑</div>
+        <h2>ระบบบริหารจัดการวิชาสัมมนา</h2>
+        <p>ภาควิชาคณิตศาสตร์ คณะวิทยาศาสตร์</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="btnShowLogin" onclick="toggleAuthMode('login')">เข้าสู่ระบบ</button>
+        <button class="auth-tab-btn" id="btnShowRegister" onclick="toggleAuthMode('register')">ลงทะเบียนนิสิตใหม่</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>อีเมลมหาวิทยาลัย (@nu.ac.th เท่านั้น)</label>
+          <input type="email" id="loginEmail" required placeholder="example65@nu.ac.th" />
+        </div>
+        <div class="form-group">
+          <label>รหัสผ่าน</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <div id="loginError" class="error-text hidden"></div>
+        <button type="submit" class="btn-primary w-100">เข้าสู่ระบบ</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>ชื่อ-นามสกุล</label>
+          <input type="text" id="regName" required placeholder="เช่น นายธนากร คณิตศาสตร์" />
+        </div>
+        <div class="form-group">
+          <label>รหัสนิสิต</label>
+          <input type="text" id="regCode" required placeholder="เช่น 65010123" />
+        </div>
+        <div class="form-group">
+          <label>อีเมลมหาวิทยาลัย (@nu.ac.th เท่านั้น)</label>
+          <input type="email" id="regEmail" required placeholder="thanakorn.k65@nu.ac.th" />
+        </div>
+        <div class="form-group">
+          <label>รหัสผ่าน</label>
+          <input type="password" id="regPassword" required minlength="4" placeholder="ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร" />
+        </div>
+        <div id="regError" class="error-text hidden"></div>
+        <button type="submit" class="btn-primary w-100">สมัครสมาชิกและเข้าใช้งาน</button>
+      </form>
+
+      <div class="quick-demo-box">
+        <p class="subtitle mb-10"><strong>คลิกเพื่อเข้าสู่ระบบทันที (บัญชีทดสอบ):</strong></p>
+        <div class="quick-btn-grid">
+          <button type="button" class="btn-outline btn-sm" onclick="quickLogin('thanakorn.k65@nu.ac.th')">นิสิต 1 (ธนากร)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickLogin('supaporn.m65@nu.ac.th')">นิสิต 2 (สุภาพร)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickLogin('somchai.j@nu.ac.th')">อาจารย์ (รศ.ดร.สมชาย)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickLogin('wipada.r@nu.ac.th')">อาจารย์ (ผศ.ดร.วิภาดา)</button>
+          <button type="button" class="btn-dark btn-sm" onclick="quickLogin('kittipong.a@nu.ac.th')">แอดมิน (อ.ประจำวิชา)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="resetDemoData()">รีเซ็ตข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. หน้าจอหลักแบบ SIDEBAR DASHBOARD ==================== -->
+  <div id="appScreen" class="dashboard-layout hidden">
+    
+    <!-- แถบเมนูฝั่งซ้าย (Left Sidebar) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">∑</div>
+        <div>
+          <h1>วิชาสัมมนา</h1>
+          <p>ภาควิชาคณิตศาสตร์</p>
+        </div>
+      </div>
+
+      <div class="sidebar-menu-label">เมนูหลัก</div>
+      <nav class="sidebar-nav" id="navTabs">
+        <button class="nav-btn active" data-tab="tab-advisors">
+          <span class="nav-icon">👨‍🏫</span> 1. เลือกอาจารย์ที่ปรึกษา
+        </button>
+        <button class="nav-btn" data-tab="tab-progress">
+          <span class="nav-icon">📈</span> 2. หัวข้อและความคืบหน้า
+        </button>
+        <button class="nav-btn" data-tab="tab-exam">
+          <span class="nav-icon">📝</span> 3. การสอบและประเมินผล
+        </button>
+        <button class="nav-btn" data-tab="tab-docs">
+          <span class="nav-icon">📂</span> 4. เอกสารกลาง
+        </button>
+        <button class="nav-btn" data-tab="tab-profile">
+          <span class="nav-icon">👤</span> 5. โปรไฟล์ส่วนตัว
+        </button>
+        <button class="nav-btn" data-tab="tab-news">
+          <span class="nav-icon">📢</span> 6. ประกาศและกำหนดการ
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-logout-sidebar" onclick="handleLogout()">ออกจากระบบ</button>
+      </div>
+    </aside>
+
+    <!-- พื้นที่ฝั่งขวา (Top Bar + Main Workspace) -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-title" id="currentPageTitle">1. เลือกอาจารย์ที่ปรึกษาสัมมนา</div>
+        
+        <div class="header-actions">
+          <!-- กระดิ่งแจ้งเตือน -->
+          <div class="notif-wrapper" id="notifWrapper">
+            <button class="notif-bell-btn" onclick="toggleNotifDropdown(event)" title="การแจ้งเตือน">
+              🔔 <span class="notif-count hidden" id="notifUnreadCount">0</span>
+            </button>
+            <div id="notifDropdown" class="notif-dropdown hidden">
+              <div class="notif-drop-header">
+                <strong>การแจ้งเตือนของคุณ</strong>
+                <button class="btn-link" onclick="markAllNotifsRead()">อ่านทั้งหมด</button>
+              </div>
+              <div id="notifList" class="notif-drop-body"></div>
+            </div>
+          </div>
+
+          <div class="user-badge" id="currentUserBadge"></div>
+        </div>
+      </header>
+
+      <!-- พื้นที่เนื้อหาหลักเต็มความกว้าง -->
+      <main class="workspace-content">
+
+        <!-- แถบการ์ดสรุปภาพรวมด้านบน (Summary KPI Cards) -->
+        <div class="stats-bar" id="topStatsBar"></div>
+
+        <!-- ==================== TAB 1: เลือกอาจารย์ที่ปรึกษา ==================== -->
+        <section id="tab-advisors" class="tab-panel active">
+          <div id="adminAdvisorControl" class="card admin-box hidden">
+            <h3>ตั้งค่าโควตาและจัดการจับคู่ฉุกเฉิน (แอดมิน)</h3>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>โควตาสูงสุดต่ออาจารย์ 1 ท่าน (คน)</label>
+                <div class="input-group">
+                  <input type="number" id="adminMaxQuota" min="1" max="20" />
+                  <button class="btn-primary" onclick="updateGlobalQuota()">บันทึกโควตา</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>จับคู่/เปลี่ยนอาจารย์ที่ปรึกษาให้นิสิต (กรณีฉุกเฉิน)</label>
+                <div class="input-group">
+                  <select id="adminAssignStudent"></select>
+                  <select id="adminAssignAdvisor"></select>
+                  <button class="btn-dark" onclick="adminForceAssign()">จับคู่ทันที</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="studentAdvisorStatus" class="card highlight-card hidden"></div>
+
+          <div id="advisorRequestsBox" class="card hidden">
+            <h3>คำขอเป็นที่ปรึกษาจากนิสิต</h3>
+            <div id="advisorRequestsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between mb-15">
+              <h3 style="border:none; margin:0; padding:0;">รายชื่ออาจารย์ในภาควิชาและความเชี่ยวชาญ</h3>
+              <div class="filter-bar">
+                <input type="text" id="advisorSearchInput" style="width: 240px;" placeholder="ค้นหาชื่อหรือความเชี่ยวชาญ..." onkeyup="renderAdvisorsTab()" />
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="advisorAvailableOnly" onchange="renderAdvisorsTab()" />
+                  <span>เฉพาะที่โควตายังว่าง</span>
+                </label>
+              </div>
+            </div>
+            <div id="advisorGrid" class="grid-3"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: หัวข้อและความคืบหน้า ==================== -->
+        <section id="tab-progress" class="tab-panel">
+          <!-- มุมมองนิสิต -->
+          <div id="studentProgressView" class="hidden">
+            <div class="grid-2-wide">
+              <div class="card">
+                <h3>ข้อมูลหัวข้อสัมมนา</h3>
+                <div class="form-group">
+                  <label>ชื่อหัวข้อสัมมนา (ภาษาไทย)</label>
+                  <input type="text" id="topicTh" placeholder="ระบุชื่อหัวข้อภาษาไทย" />
+                </div>
+                <div class="form-group">
+                  <label>ชื่อหัวข้อสัมมนา (ภาษาอังกฤษ)</label>
+                  <input type="text" id="topicEn" placeholder="Enter English title" />
+                </div>
+                <div class="form-group">
+                  <label>บทคัดย่อเบื้องต้น (Abstract)</label>
+                  <textarea id="topicAbstract" rows="4" placeholder="อธิบายขอบเขตและวัตถุประสงค์..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="saveStudentTopic()">บันทึกข้อมูลหัวข้อ</button>
+              </div>
+
+              <div class="card">
+                <h3>เส้นทางความคืบหน้า (Progress Tracker)</h3>
+                <div id="progressStepper" class="stepper"></div>
+                <div id="progressStepForm" class="step-detail-box"></div>
+              </div>
+            </div>
+
+            <!-- ฟีเจอร์ใหม่: บันทึกการเข้าพบอาจารย์ที่ปรึกษาประจำสัปดาห์ -->
+            <div class="card">
+              <div class="flex-between mb-15">
+                <h3 style="border:none; margin:0; padding:0;">บันทึกการเข้าพบอาจารย์ที่ปรึกษา (Weekly Consultation Log)</h3>
+                <button class="btn-dark btn-sm" onclick="openAddMeetingModal()">+ เพิ่มบันทึกการเข้าพบ</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table" id="studentMeetingsTable"></table>
+              </div>
+            </div>
+          </div>
+
+          <!-- มุมมองอาจารย์ -->
+          <div id="advisorProgressView" class="hidden">
+            <div class="card">
+              <h3>รายชื่อนิสิตในความดูแลทั้งหมด (ตรวจงานและยืนยันการเข้าพบ)</h3>
+              <div id="advisorStudentList"></div>
+            </div>
+          </div>
+
+          <!-- มุมมองแอดมิน -->
+          <div id="adminProgressView" class="hidden">
+            <div class="card">
+              <div class="flex-between mb-15">
+                <h3 style="border:none; margin:0; padding:0;">ภาพรวมความคืบหน้านิสิตทั้งรุ่น</h3>
+                <div class="filter-bar">
+                  <select id="adminProgressFilter" style="width: 220px;" onchange="renderProgressTab()">
+                    <option value="ALL">แสดงนิสิตทั้งหมด</option>
+                    <option value="NO_ADVISOR">ยังไม่มีอาจารย์ที่ปรึกษา</option>
+                    <option value="INCOMPLETE">ส่งงานยังไม่ครบ 4 ขั้น</option>
+                    <option value="COMPLETED">ผ่านครบ 4 ขั้นตอนแล้ว</option>
+                  </select>
+                  <button class="btn-primary" onclick="exportTopicsCSV()">Export รายชื่อและหัวข้อ (CSV)</button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table" id="adminProgressTable"></table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: การจัดการสอบและประเมินผล ==================== -->
+        <section id="tab-exam" class="tab-panel">
+          <div id="studentExamView" class="hidden">
+            <div class="grid-2-wide">
+              <div class="card">
+                <h3>เลือกกรรมการสอบและกำหนดวัน-เวลาสอบ</h3>
+                <div id="examConflictAlert" class="error-box hidden"></div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label>อาจารย์ที่ปรึกษา (กรรมการโดยตำแหน่ง)</label>
+                    <input type="text" id="examAdvisorDisplay" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label>เลือกกรรมการสอบคนที่ 2</label>
+                    <select id="examCommitteeSelect"></select>
+                  </div>
+                  <div class="form-group">
+                    <label>วันและเวลาที่นัดสอบ (ช่วงละ 45 นาที)</label>
+                    <input type="datetime-local" id="examDateTime" />
+                  </div>
+                  <div class="form-group">
+                    <label>ห้องสอบ หรือ ลิงก์ประชุมออนไลน์</label>
+                    <input type="text" id="examRoom" placeholder="เช่น ห้อง SC1-204" />
+                  </div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="btn-primary" onclick="submitExamSchedule()">ยืนยันกำหนดการสอบและส่งแจ้งเตือน</button>
+                  <button id="btnCancelExam" class="btn-danger hidden" onclick="cancelExamSchedule()">ยกเลิกกำหนดการสอบ</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>สถานะผลการประเมินและข้อเสนอแนะ</h3>
+                <div id="studentExamResultBox"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="advisorExamView" class="hidden">
+            <div class="card">
+              <div class="flex-between mb-15">
+                <h3 style="border:none; margin:0; padding:0;">รายชื่อนิสิตที่ต้องเข้าประเมิน (คิวสอบส่วนตัว)</h3>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="simExamTimeReached" onchange="renderExamTab()" />
+                  <span>จำลองว่าถึงเวลาสอบแล้ว (ปลดล็อกปุ่มกรอกคะแนน)</span>
+                </label>
+              </div>
+              <div id="advisorExamQueue"></div>
+            </div>
+          </div>
+
+          <div id="adminExamView" class="hidden">
+            <div class="card admin-box">
+              <h3>ตั้งค่าเกณฑ์คะแนนและสิทธิ์การแสดงผล</h3>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label>เนื้อหาทางคณิตศาสตร์ (%)</label>
+                  <input type="number" id="weightMath" />
+                </div>
+                <div class="form-group">
+                  <label>ทักษะการนำเสนอ (%)</label>
+                  <input type="number" id="weightPres" />
+                </div>
+                <div class="form-group">
+                  <label>การตอบคำถาม (%)</label>
+                  <input type="number" id="weightQa" />
+                </div>
+              </div>
+              <div class="flex-between mt-10">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="revealScoresToggle" onchange="toggleScoreVisibility()" />
+                  <span>อนุญาตให้นิสิตเห็นคะแนนรวมและคอมเมนต์หลังประเมินครบ</span>
+                </label>
+                <button class="btn-dark" onclick="saveRubricWeights()">บันทึกสัดส่วนคะแนน</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="flex-between mb-15">
+                <h3 style="border:none; margin:0; padding:0;">ตารางสรุปคะแนนประเมินนิสิตทั้งรุ่น</h3>
+                <button class="btn-primary" onclick="exportScoresCSV()">Export ตารางสรุปคะแนน (CSV / Excel)</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table" id="adminScoreTable"></table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: เอกสารกลาง ==================== -->
+        <section id="tab-docs" class="tab-panel">
+          <div id="manageDocsBox" class="card hidden">
+            <h3>อัปโหลดเอกสารกลางใหม่</h3>
+            <div class="grid-3">
+              <div class="form-group">
+                <label>ชื่อเอกสาร</label>
+                <input type="text" id="docTitle" placeholder="เช่น เทมเพลตรายงานสัมมนา (LaTeX)" />
+              </div>
+              <div class="form-group">
+                <label>หมวดหมู่</label>
+                <select id="docCategory">
+                  <option value="แบบฟอร์มคำร้อง">แบบฟอร์มคำร้อง</option>
+                  <option value="เทมเพลต LaTeX / Word">เทมเพลต LaTeX / Word</option>
+                  <option value="ตัวอย่างสไลด์">ตัวอย่างสไลด์</option>
+                  <option value="เกณฑ์การให้คะแนน">เกณฑ์การให้คะแนน</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>เลือกไฟล์จากเครื่อง หรือ ระบุลิงก์</label>
+                <input type="file" id="docFileInput" onchange="handleDocFileSelect(event)" />
+                <input type="text" id="docUrl" class="mt-10" placeholder="หรือวางลิงก์ไฟล์..." />
+              </div>
+            </div>
+            <button class="btn-primary" onclick="addDocument()">บันทึกและเผยแพร่เอกสาร</button>
+          </div>
+
+          <div class="card">
+            <div class="flex-between mb-15">
+              <input type="text" id="docSearch" style="max-width: 340px;" placeholder="ค้นหาชื่อเอกสาร..." onkeyup="renderDocsTab()" />
+              <select id="docFilterCat" style="max-width: 240px;" onchange="renderDocsTab()">
+                <option value="ALL">ทุกหมวดหมู่</option>
+                <option value="แบบฟอร์มคำร้อง">แบบฟอร์มคำร้อง</option>
+                <option value="เทมเพลต LaTeX / Word">เทมเพลต LaTeX / Word</option>
+                <option value="ตัวอย่างสไลด์">ตัวอย่างสไลด์</option>
+                <option value="เกณฑ์การให้คะแนน">เกณฑ์การให้คะแนน</option>
+              </select>
+            </div>
+            <div id="docsList" class="grid-2"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: โปรไฟล์ส่วนตัว ==================== -->
+        <section id="tab-profile" class="tab-panel">
+          <div class="card">
+            <h3>ข้อมูลส่วนตัวและการตั้งค่าบัญชี</h3>
+            <div class="profile-layout">
+              <div class="profile-avatar-box">
+                <img id="profileImgPreview" src="" alt="Avatar" />
+                <label class="btn-outline btn-sm mt-10">
+                  เปลี่ยนรูปโปรไฟล์
+                  <input type="file" accept="image/*" hidden onchange="previewAvatar(event)" />
+                </label>
+              </div>
+              <div class="profile-form-box">
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label>ชื่อ-นามสกุล</label>
+                    <input type="text" id="profName" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label>รหัสนิสิต / ตำแหน่งทางวิชาการ</label>
+                    <input type="text" id="profCode" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label>อีเมลมหาวิทยาลัย (@nu.ac.th)</label>
+                    <input type="email" id="profEmail" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label>เบอร์โทรศัพท์ติดต่อ</label>
+                    <input type="text" id="profPhone" />
+                  </div>
+                </div>
+
+                <div id="profExpertiseBox" class="form-group hidden">
+                  <label>ความเชี่ยวชาญ / หัวข้อวิจัยที่สนใจ (แสดงในหน้าเลือกที่ปรึกษา)</label>
+                  <textarea id="profExpertise" rows="2"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>เปลี่ยนรหัสผ่านใหม่ (เว้นว่างหากใช้รหัสผ่านเดิม)</label>
+                  <input type="password" id="profNewPass" placeholder="••••••••" />
+                </div>
+
+                <button class="btn-primary" onclick="saveProfile()">บันทึกการเปลี่ยนแปลง</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: ประกาศและกำหนดการ ==================== -->
+        <section id="tab-news" class="tab-panel">
+          <div id="adminNewsBox" class="card admin-box hidden">
+            <h3>จัดการประกาศและกำหนดการ (แอดมิน)</h3>
+            <div class="grid-2">
+              <div>
+                <div class="form-group">
+                  <label>หัวข้อประกาศ</label>
+                  <input type="text" id="newsTitle" placeholder="เช่น แจ้งกำหนดการส่งบทคัดย่อ" />
+                </div>
+                <div class="form-group">
+                  <label>รายละเอียด</label>
+                  <textarea id="newsContent" rows="2"></textarea>
+                </div>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="newsPinned" /> ปักหมุดประกาศนี้ไว้บนสุด
+                </label>
+                <button class="btn-primary mt-10" onclick="addAnnouncement()">โพสต์ประกาศ</button>
+              </div>
+              <div>
+                <div class="form-group">
+                  <label>เพิ่มกำหนดการสำคัญ (Timeline)</label>
+                  <input type="text" id="schedTitle" placeholder="เช่น วันสุดท้ายของการเลือกที่ปรึกษา" />
+                </div>
+                <div class="form-group">
+                  <label>วันที่กำหนดส่ง</label>
+                  <input type="date" id="schedDate" />
+                </div>
+                <button class="btn-dark mt-10" onclick="addTimelineItem()">เพิ่มในปฏิทิน</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>ประกาศข่าวสาร</h3>
+              <div id="announcementList"></div>
+            </div>
+            <div class="card">
+              <h3>ปฏิทินกำหนดการสำคัญ (Timeline)</h3>
+              <div id="timelineList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>ตารางคิวนำเสนอสัมมนาของนิสิต</h3>
+            <div class="table-responsive">
+              <table class="data-table" id="presentationScheduleTable"></table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL หน้าต่างป๊อปอัป ==================== -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">หัวข้อ</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
